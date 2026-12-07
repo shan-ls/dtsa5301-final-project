@@ -1,0 +1,61 @@
+---
+title: "NYPD Shooting Incident Data Report"
+author: "shan li"
+date: "2026-12-04"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(tidyverse)
+nypd <- read_csv("~/Downloads/NYPD Shooting Incident Data Report1.csv")
+glimpse(nypd)
+
+nypd_clean <- nypd %>%
+  mutate(
+    OCCUR_DATE = mdy(OCCUR_DATE),
+    year = year(OCCUR_DATE),
+    month = month(OCCUR_DATE, label = TRUE),
+    wday = wday(OCCUR_DATE, label = TRUE)
+)
+glimpse(nypd_clean)
+
+p1 <- nypd_clean %>%
+  count(BORO) %>%
+  ggplot(aes(x = reorder(BORO, n), y = n)) +
+  geom_col(fill = "orange") +
+  coord_flip() +
+  labs(x = "Borough",
+       y = "Number of shooting incidents",
+       title = "Shooting incidents by borough")
+print(p1)
+
+p2 <- nypd_clean %>%
+  count(year) %>%
+  ggplot(aes(x = year, y = n)) +
+  geom_line(color = "#e74c3c", linewidth = 2) +
+  geom_point(color = "#e74c3c", size = 3) +
+  labs(x = "Year",
+       y = "Number of shooting incidents",
+       title = "Shooting incidents over time")
+print(p2)
+
+model <- glm(STATISTICAL_MURDER_FLAG ~ BORO + year,
+             data = nypd_clean,
+             family = binomial)
+summary(model)
+```
+
+
+The logistic regression tests whether borough and year relate to fatal shootings. Year shows a significant association, while some borough effects are not significant.
+
+# Potential bias and limitations
+Reporting bias may exist because not all shootings are captured in police records. The model suffers from omitted variable bias, and we can only observe association rather than causation.
+
+# Conclusion
+This analysis describes the spatial and temporal patterns of New York shooting incidents and explores predictors of fatal outcomes. Data and model limitations restrict our interpretation.
